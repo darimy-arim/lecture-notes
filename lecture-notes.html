@@ -1,0 +1,591 @@
+<title>강의 복습 노트</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@800;900&family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: 왼쪽 서랍은 과목별 노트 목록, 오른쪽은 모눈 노트지 위에 펼쳐진 한 강의의 정리 노트. 좁은 화면에서는 목록이 위로. */
+:root {
+  --paper: #f4f7fb;
+  --sheet: #ffffff;
+  --ink: #18202d;
+  --muted: #5a6475;
+  --line: #dde4ee;
+  --grid: rgba(51, 85, 214, .06);
+  --pen: #2f50cf;          /* 볼펜 파랑 */
+  --pen-soft: #e6ebfb;
+  --hl: #eaf66b;           /* 형광펜 */
+  --hl-ink: #1d2200;
+  --red: #c23b2a;
+  --red-soft: #fbe7e4;
+  --font-display: "Gothic A1", "IBM Plex Sans KR", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #10141b; --sheet: #181e28; --ink: #e6eaf1; --muted: #98a2b3; --line: #2a3341;
+    --grid: rgba(122, 150, 245, .06); --pen: #8aa4ff; --pen-soft: #1f2a48;
+    --hl: #d8e65a; --hl-ink: #1b1f00; --red: #ff8f7f; --red-soft: #3a1f1b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #10141b; --sheet: #181e28; --ink: #e6eaf1; --muted: #98a2b3; --line: #2a3341;
+  --grid: rgba(122, 150, 245, .06); --pen: #8aa4ff; --pen-soft: #1f2a48;
+  --hl: #d8e65a; --hl-ink: #1b1f00; --red: #ff8f7f; --red-soft: #3a1f1b;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 48px;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+.app { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 820px) { .app { grid-template-columns: 1fr; } }
+
+/* 서랍 */
+.drawer { display: grid; gap: 14px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); }
+@media (max-width: 820px) { .drawer { position: static; } }
+.brand { font-family: var(--font-display); font-weight: 900; font-size: 1.5rem; line-height: 1.15; margin: 0; letter-spacing: -.02em; }
+.brand span { background: linear-gradient(transparent 58%, var(--hl) 58%); color: var(--ink); }
+.savemode { font-size: 12.5px; color: var(--muted); margin: 2px 0 0; display: flex; align-items: center; gap: 6px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.on { background: #2a9d5c; }
+.btn-new { width: 100%; border: 0; background: var(--pen); color: #fff; border-radius: 8px; padding: 10px 14px; font-weight: 700; cursor: pointer; text-align: left; display: flex; justify-content: space-between; }
+.btn-new:hover { filter: brightness(1.08); }
+.search { width: 100%; border: 1px solid var(--line); background: var(--sheet); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+.list { display: grid; gap: 14px; max-height: 60vh; overflow: auto; }
+@media (max-width: 820px) { .list { max-height: 260px; } }
+.course h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.course ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.item { width: 100%; text-align: left; border: 0; background: transparent; border-radius: 6px; padding: 7px 10px; cursor: pointer; display: grid; gap: 1px; }
+.item:hover { background: var(--sheet); }
+.item[aria-current="true"] { background: var(--sheet); box-shadow: inset 3px 0 0 var(--pen); }
+.item b { font-weight: 500; font-size: 14px; line-height: 1.35; }
+.item small { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+.empty-list { font-size: 13px; color: var(--muted); margin: 0; padding: 12px; border: 1px dashed var(--line); border-radius: 8px; }
+
+/* 노트지 */
+.sheet {
+  background-color: var(--sheet);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+  border: 1px solid var(--line); border-radius: 6px; padding: 28px clamp(16px, 4vw, 40px) 36px;
+  display: grid; gap: 28px; min-width: 0;
+}
+.eyebrow { font-size: 12px; letter-spacing: .1em; color: var(--pen); font-weight: 700; margin: 0; }
+h1 { font-family: var(--font-display); font-weight: 900; font-size: clamp(1.6rem, 3.4vw, 2.2rem); line-height: 1.2; margin: 4px 0 0; letter-spacing: -.02em; text-wrap: balance; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; color: var(--muted); align-items: center; }
+.meta .mono { font-family: var(--font-mono); }
+.oneline { font-size: 1.08rem; font-weight: 500; margin: 0; max-width: 62ch; padding: 10px 14px; border-left: 3px solid var(--pen); background: var(--pen-soft); border-radius: 0 6px 6px 0; }
+.sec { display: grid; gap: 12px; }
+.sec h2 { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; margin: 0; display: flex; align-items: baseline; gap: 10px; }
+.sec h2 small { font-family: var(--font-body); font-weight: 400; font-size: 13px; color: var(--muted); }
+.summary { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 68ch; }
+.concepts { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.concept { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 4px; align-content: start; }
+.concept b { font-weight: 700; }
+.concept p { margin: 0; font-size: 14px; color: var(--muted); }
+.star { font-size: 11px; font-weight: 700; color: var(--red); background: var(--red-soft); border-radius: 4px; padding: 0 6px; margin-left: 6px; vertical-align: 2px; }
+.kw { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: var(--hl); color: var(--hl-ink); border-radius: 3px; padding: 3px 10px; font-weight: 500; font-size: 14px; display: inline-flex; gap: 8px; align-items: baseline; }
+.chip small { font-weight: 400; font-size: 12.5px; opacity: .78; }
+.easy { display: grid; gap: 10px; }
+.easycard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 14px 16px; border-radius: 8px; border: 1px dashed var(--pen); background: var(--sheet); }
+.easycard .q { font-weight: 700; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.easycard .q span { font-size: 12px; font-weight: 500; color: var(--pen); }
+.easycard p { margin: 0; max-width: 66ch; }
+.easycard .ex { color: var(--muted); font-size: 14px; }
+.easycard .ex::before { content: "예) "; color: var(--pen); font-weight: 700; }
+.ask { display: flex; gap: 8px; flex-wrap: wrap; }
+.ask input { flex: 1 1 220px; border: 1px solid var(--line); background: var(--sheet); border-radius: 8px; padding: 9px 12px; }
+.quiz { display: grid; gap: 8px; }
+.quiz details { border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); padding: 10px 14px; }
+.quiz summary { cursor: pointer; font-weight: 500; }
+.quiz details p { margin: 8px 0 0; color: var(--muted); }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
+.btn { border: 1px solid var(--line); background: var(--sheet); border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--pen); border-color: var(--pen); color: #fff; font-weight: 700; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--red); }
+.btn.danger.armed { background: var(--red); color: #fff; border-color: var(--red); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.sample-note { font-size: 13px; color: var(--muted); padding: 10px 14px; border: 1px solid var(--line); background: var(--paper); border-radius: 8px; margin: 0; }
+
+/* 새 강의 */
+.form { display: grid; gap: 14px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 560px) { .fields { grid-template-columns: 1fr; } }
+.field { display: grid; gap: 4px; }
+.field label { font-size: 13px; color: var(--muted); font-weight: 500; }
+.field input { border: 1px solid var(--line); background: var(--sheet); border-radius: 8px; padding: 9px 12px; }
+.drop { border: 2px dashed var(--line); border-radius: 10px; padding: 22px 16px; text-align: center; background: var(--sheet); cursor: pointer; display: grid; gap: 4px; justify-items: center; }
+.drop.over { border-color: var(--pen); background: var(--pen-soft); }
+.drop strong { font-size: 15px; }
+.drop span { font-size: 13px; color: var(--muted); }
+.fileinfo { font-size: 13px; color: var(--pen); font-weight: 500; }
+textarea { width: 100%; min-height: 220px; resize: vertical; border: 1px solid var(--line); background: var(--sheet); border-radius: 8px; padding: 12px 14px; font-size: 14px; line-height: 1.7; }
+.count { font-family: var(--font-mono); font-size: 12px; color: var(--muted); text-align: right; margin: -8px 0 0; }
+.status { font-size: 14px; margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--pen-soft); display: flex; gap: 10px; align-items: center; }
+.status.err { background: var(--red-soft); color: var(--red); }
+.spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--pen); border-right-color: transparent; animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 8px; font-size: 14px; max-width: calc(100% - 32px); z-index: 20; }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+</style>
+
+<div class="app">
+  <aside class="drawer">
+    <div>
+      <p class="brand"><span>강의 복습 노트</span></p>
+      <p class="savemode"><i class="dot" id="saveDot"></i><span id="saveMode">저장 공간 확인 중…</span></p>
+    </div>
+    <button class="btn-new" id="newBtn" type="button">새 강의 정리하기 <span aria-hidden="true">＋</span></button>
+    <input class="search" id="search" type="search" placeholder="노트 검색 (제목, 과목, 키워드)" aria-label="노트 검색">
+    <div class="list" id="list"></div>
+  </aside>
+
+  <main class="sheet" id="sheet" aria-live="polite"></main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const LS_KEY = 'lecture-notes-v1';
+  const MAX_CHARS = 60000;
+  const SOURCE_KEEP = 30000;
+
+  if (window.pdfjsLib) {
+    try { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } catch (e) {}
+  }
+
+  /* 노트가 하나도 없을 때 보여 주는 예시 (저장되지 않음) */
+  const EXAMPLE = {
+    id: '__example', example: true, course: '운영체제', lecture: '6주차', createdAt: '2026-10-14T10:00:00.000Z',
+    title: '교착 상태(Deadlock)', oneLine: '여러 프로세스가 서로가 가진 자원을 기다리며 영원히 멈추는 상황과, 이를 막거나 풀어내는 방법을 다룬다.',
+    summary: [
+      '교착 상태는 프로세스 집합이 서로 상대가 쥔 자원을 기다리느라 아무도 진행하지 못하는 상태다.',
+      '상호 배제, 점유와 대기, 비선점, 순환 대기의 네 조건이 동시에 성립해야 교착 상태가 생긴다.',
+      '예방은 네 조건 중 하나를 원천적으로 깨뜨리는 방식이다.',
+      '회피는 자원을 줄 때마다 안전 상태인지 검사하며, 대표 알고리즘이 은행원 알고리즘이다.',
+      '탐지와 회복은 교착 상태를 허용한 뒤 자원 할당 그래프로 찾아내고 프로세스를 종료하거나 자원을 빼앗아 푼다.'
+    ],
+    concepts: [
+      { name: '교착 상태의 4가지 필요조건', definition: '상호 배제, 점유와 대기, 비선점, 순환 대기가 모두 성립할 때만 교착 상태가 발생한다.', importance: 'high' },
+      { name: '안전 상태', definition: '모든 프로세스가 어떤 순서로든 끝까지 실행될 수 있는 자원 할당 상태.', importance: 'high' },
+      { name: '은행원 알고리즘', definition: '자원 요청을 받아들였을 때 안전 상태가 유지되는지 미리 계산해 보고 허락 여부를 정하는 회피 기법.', importance: 'mid' },
+      { name: '자원 할당 그래프', definition: '프로세스와 자원을 노드로, 요청과 할당을 간선으로 그린 그래프. 사이클 여부로 교착 상태를 판단한다.', importance: 'mid' }
+    ],
+    keywords: [
+      { term: '상호 배제', meaning: '한 번에 하나만 사용' }, { term: '점유와 대기', meaning: '쥔 채로 더 요청' },
+      { term: '비선점', meaning: '강제로 못 뺏음' }, { term: '순환 대기', meaning: '원형으로 기다림' },
+      { term: '안전 순서열', meaning: '모두 끝나는 실행 순서' }, { term: '기아 상태', meaning: '계속 밀려 실행 못 함' },
+      { term: '롤백', meaning: '이전 상태로 되돌리기' }, { term: '사이클', meaning: '그래프 속 고리' }
+    ],
+    hard: [
+      { concept: '순환 대기', easy: 'A는 B가 가진 걸 기다리고, B는 C가 가진 걸, C는 다시 A가 가진 걸 기다리는 식으로 기다림이 동그랗게 이어진 상태예요. 고리가 닫혀 있어서 누구도 먼저 양보할 수 없어요.', example: '좁은 사거리에서 네 방향 차가 서로 앞차가 빠지길 기다리며 꼼짝 못 하는 장면.' },
+      { concept: '은행원 알고리즘', easy: '은행이 대출해 줄 때 "이 돈을 빌려줘도 모든 손님에게 결국 돈을 돌려받을 수 있나?"를 먼저 계산해 보는 것처럼, 운영체제가 자원을 주기 전에 모두가 끝까지 갈 수 있는지 시뮬레이션해 보는 방법이에요.', example: '남은 돈으로 최소 한 명은 대출을 다 채워 줄 수 있어야 그 사람이 갚은 돈으로 다음 사람을 도울 수 있다.' }
+    ],
+    quiz: [
+      { q: '교착 상태가 발생하기 위한 네 가지 필요조건은?', a: '상호 배제, 점유와 대기, 비선점, 순환 대기.' },
+      { q: '교착 상태 예방과 회피의 차이는?', a: '예방은 네 조건 중 하나를 아예 성립하지 못하게 하고, 회피는 조건은 허용하되 자원 할당 시마다 안전 상태를 검사한다.' },
+      { q: '자원 할당 그래프에 사이클이 있으면 항상 교착 상태인가?', a: '자원 유형마다 인스턴스가 하나뿐이면 그렇다. 인스턴스가 여러 개면 사이클이 있어도 교착 상태가 아닐 수 있다.' }
+    ]
+  };
+
+  let notes = [];
+  let currentId = null;          // null = 목록 첫 노트, 'new' = 새 강의 폼
+  let query = '';
+  let store = null;              // {kind, save, remove}
+  let sample = null;
+  let downloads = null;
+  let sampleReady = false;
+  let analyzing = null;          // AbortController
+  let draft = { course: '', lecture: '', text: '', fileName: '' };
+  let statusMsg = null;          // {text, err, busy}
+
+  /* ---------- 유틸 ---------- */
+  const el = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
+    }
+    kids.flat().forEach(c => c != null && n.append(c));
+    return n;
+  };
+  const fmtDate = (iso) => { const d = new Date(iso); const p = (x) => String(x).padStart(2, '0'); return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`; };
+  const str = (v, max = 2000) => String(v ?? '').trim().slice(0, max);
+  const arr = (v) => Array.isArray(v) ? v : [];
+  let toastT;
+  function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
+
+  const SAMPLE_ERR = {
+    not_granted: 'Claude 사용이 허용되지 않아 분석할 수 없어요. 허용하면 이 기능을 쓸 수 있어요.',
+    sampling_disabled: '이 계정에서는 Claude를 쓸 수 없어요.',
+    rate_limited: '요청이 많거나 사용량 한도에 닿았어요. 잠시 뒤에 다시 시도해 주세요.',
+    session_expired: '로그인이 만료됐어요. 다시 로그인한 뒤 시도해 주세요.',
+    prompt_too_large: '자료가 너무 길어요. 한 번에 한 강의 분량만 넣어 주세요.',
+    refused: '이 자료는 분석할 수 없었어요. 다른 부분으로 다시 시도해 주세요.',
+    invalid_json: '정리 결과를 읽지 못했어요. 한 번 더 눌러 주세요.',
+    empty_completion: '결과가 비어 있어요. 자료를 조금 줄여서 다시 시도해 주세요.'
+  };
+  const errText = (e) => SAMPLE_ERR[e?.code] || '연결이 잠깐 끊겼어요. 다시 시도해 주세요.';
+
+  /* ---------- 저장소 ---------- */
+  function localStore() {
+    const read = () => { try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch (e) { return []; } };
+    const write = (list) => { try { localStorage.setItem(LS_KEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
+    notes = read();
+    return {
+      kind: 'local',
+      async save(n) { const list = read().filter(x => x.id !== n.id); list.push(n); if (!write(list)) throw { code: 'local_full' }; notes = list; render(); },
+      async remove(id) { write(read().filter(x => x.id !== id)); notes = read(); render(); }
+    };
+  }
+
+  async function initStore() {
+    let db = null, uid = null;
+    try {
+      db = await window.claude?.use?.('db');
+      const user = db ? await window.claude.use('user') : null;
+      uid = user ? await user.id() : null;
+    } catch (e) { db = null; }
+    if (!db || !uid) {
+      store = localStore();
+      setSaveMode(false);
+      render();
+      return;
+    }
+    const col = db.collection('data/users/' + uid);
+    store = {
+      kind: 'db',
+      async save(n) { await col.doc(n.id).set(n); },
+      async remove(id) { await col.doc(id).delete(); }
+    };
+    setSaveMode(true, '불러오는 중…');
+    const timer = setTimeout(() => setSaveMode(true, '노트를 아직 불러오지 못했어요'), 10000);
+    col.onSnapshot((snap) => {
+      notes = snap.docs.map(d => d.data()).filter(Boolean);
+      if (!snap.metadata.fromCache) { clearTimeout(timer); setSaveMode(true); }
+      render();
+    }, () => { clearTimeout(timer); setSaveMode(true, '노트를 불러오지 못했어요'); });
+  }
+  function setSaveMode(cloud, note) {
+    $('saveDot').classList.toggle('on', cloud && !note);
+    $('saveMode').textContent = note || (cloud ? '내 계정에 저장돼요 · 나만 볼 수 있어요' : '이 브라우저에만 저장돼요');
+  }
+
+  /* ---------- 파일 읽기 ---------- */
+  async function readFile(file) {
+    const name = file.name.toLowerCase();
+    if (name.endsWith('.pdf') || file.type === 'application/pdf') {
+      if (!window.pdfjsLib) throw new Error('PDF를 읽는 도구를 불러오지 못했어요. 내용을 복사해서 붙여 넣어 주세요.');
+      const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      const pages = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const tc = await page.getTextContent();
+        pages.push(tc.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('').replace(/[ \t]+/g, ' ').trim());
+        statusMsg = { text: `PDF 읽는 중… ${i}/${pdf.numPages}쪽`, busy: true }; renderStatus();
+      }
+      const text = pages.filter(Boolean).join('\n\n');
+      if (!text.trim()) throw new Error('글자를 찾지 못했어요. 스캔한 이미지 PDF는 읽을 수 없어요.');
+      return text;
+    }
+    if (/\.(txt|md|markdown|srt|vtt|csv|text)$/.test(name) || file.type.startsWith('text/')) {
+      let t = await file.text();
+      if (/\.(srt|vtt)$/.test(name)) t = t.replace(/^WEBVTT.*$/m, '').replace(/^\d+\s*$/gm, '').replace(/^[\d:.,]+\s*-->\s*[\d:.,]+.*$/gm, '').replace(/\n{2,}/g, '\n').trim();
+      return t;
+    }
+    throw new Error('PDF, TXT, MD, 자막(SRT·VTT) 파일만 읽을 수 있어요. 다른 형식은 내용을 복사해 붙여 넣어 주세요.');
+  }
+
+  /* ---------- 분석 ---------- */
+  function buildPrompt(text, course, lecture) {
+    return `너는 대학 강의 조교다. 아래 강의 자료를 읽고 학생이 복습할 수 있는 정리 노트를 만든다.
+규칙:
+- 모든 내용은 한국어로 쓴다. 전문 용어는 원어를 괄호로 덧붙여도 된다.
+- 자료에 없는 내용을 지어내지 않는다. 쉬운 설명과 예시만 일상 비유를 써도 된다.
+- "hard"는 이 강의에서 학생이 가장 헷갈릴 만한 개념이다. 중학생도 알아들을 말로 설명한다.
+과목: ${course || '(미입력)'} / 강의: ${lecture || '(미입력)'}
+
+다음 형식의 JSON 하나만 답한다.
+{"title":"강의 주제를 나타내는 제목, 25자 이내",
+ "oneLine":"강의 전체를 한 문장으로 요약",
+ "summary":["복습용 요약 문장 4~8개, 강의 흐름 순서대로"],
+ "concepts":[{"name":"핵심 개념 이름","definition":"자료에 근거한 정확한 설명 1~2문장","importance":"high 또는 mid"}],
+ "keywords":[{"term":"중요 키워드","meaning":"15자 안팎의 짧은 뜻"}],
+ "hard":[{"concept":"어려운 개념","easy":"쉬운 말 설명 2~3문장","example":"일상 비유나 예시 한 문장"}],
+ "quiz":[{"q":"확인 문제","a":"모범 답 1~2문장"}]}
+개수: concepts 4~8개, keywords 8~15개, hard 2~5개, quiz 3개.
+
+<강의자료>
+${text}
+</강의자료>`;
+  }
+
+  function cleanResult(r) {
+    return {
+      title: str(r?.title, 80) || '제목 없는 강의',
+      oneLine: str(r?.oneLine, 400),
+      summary: arr(r?.summary).map(s => str(s, 600)).filter(Boolean).slice(0, 12),
+      concepts: arr(r?.concepts).map(c => ({ name: str(c?.name, 80), definition: str(c?.definition, 600), importance: c?.importance === 'high' ? 'high' : 'mid' })).filter(c => c.name).slice(0, 12),
+      keywords: arr(r?.keywords).map(k => ({ term: str(k?.term, 60), meaning: str(k?.meaning, 80) })).filter(k => k.term).slice(0, 20),
+      hard: arr(r?.hard).map(h => ({ concept: str(h?.concept, 80), easy: str(h?.easy, 800), example: str(h?.example, 400) })).filter(h => h.concept && h.easy).slice(0, 10),
+      quiz: arr(r?.quiz).map(q => ({ q: str(q?.q, 300), a: str(q?.a, 600) })).filter(q => q.q).slice(0, 6)
+    };
+  }
+
+  async function analyze() {
+    const text = draft.text.trim();
+    if (text.length < 80) { statusMsg = { text: '자료가 너무 짧아요. 강의 내용을 조금 더 넣어 주세요.', err: true }; renderStatus(); return; }
+    if (!sample) { statusMsg = { text: 'Claude에 연결되지 않아 분석할 수 없어요. claude.ai에서 이 페이지를 열어 주세요.', err: true }; renderStatus(); return; }
+    analyzing = new AbortController();
+    statusMsg = { text: '강의를 읽고 있어요. 자료 길이에 따라 30초~1분쯤 걸려요.', busy: true };
+    render();
+    try {
+      const raw = await sample.json(buildPrompt(text.slice(0, MAX_CHARS), draft.course, draft.lecture), {
+        signal: analyzing.signal,
+        onText: ({ text: t }) => { statusMsg = { text: `노트를 쓰고 있어요… ${t.length.toLocaleString()}자`, busy: true }; renderStatus(); }
+      });
+      const result = cleanResult(raw);
+      const note = {
+        id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        course: str(draft.course, 40) || '미분류', lecture: str(draft.lecture, 40),
+        createdAt: new Date().toISOString(), fileName: draft.fileName,
+        source: text.slice(0, SOURCE_KEEP), ...result
+      };
+      await store.save(note);
+      notes = notes.filter(n => n.id !== note.id).concat(note);
+      draft = { course: draft.course, lecture: '', text: '', fileName: '' };
+      statusMsg = null; analyzing = null; currentId = note.id;
+      render(); toast('노트를 저장했어요.');
+    } catch (e) {
+      analyzing = null;
+      if (e?.code === 'cancelled') statusMsg = null;
+      else if (e?.code === 'quota_exceeded' || e?.code === 'local_full') statusMsg = { text: '저장 공간이 가득 찼어요. 안 쓰는 노트를 지운 뒤 다시 시도해 주세요.', err: true };
+      else if (e?.code && !SAMPLE_ERR[e.code] && e.code !== 'upstream_error' && e.message && !e.text) statusMsg = { text: '노트를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.', err: true };
+      else statusMsg = { text: errText(e), err: true };
+      render();
+    }
+  }
+
+  async function askConcept(note, q, btn, input) {
+    if (!sample) { toast('Claude에 연결되지 않아 설명을 만들 수 없어요.'); return; }
+    btn.disabled = true; btn.textContent = '설명 쓰는 중…';
+    try {
+      const ctx = `강의: ${note.title}\n요약:\n- ${note.summary.join('\n- ')}\n핵심 개념: ${note.concepts.map(c => c.name + ': ' + c.definition).join(' / ')}`;
+      const src = note.source ? `\n\n<강의자료 일부>\n${note.source.slice(0, 12000)}\n</강의자료 일부>` : '';
+      const r = await sample.json(`학생이 이 강의에서 "${q}"가 어렵다고 한다. 중학생도 알아들을 쉬운 한국어로 설명해 줘. 강의 내용과 어긋나지 않게 한다.
+${ctx}${src}
+
+JSON 하나만 답한다: {"concept":"개념 이름","easy":"쉬운 말 설명 2~4문장","example":"일상 비유나 예시 한 문장"}`);
+      const h = { concept: str(r?.concept, 80) || str(q, 80), easy: str(r?.easy, 800), example: str(r?.example, 400) };
+      if (!h.easy) throw { code: 'empty_completion' };
+      const updated = { ...note, hard: [...note.hard, h] };
+      if (!note.example) { await store.save(updated); notes = notes.map(n => n.id === note.id ? updated : n); }
+      else { Object.assign(EXAMPLE, { hard: updated.hard }); }
+      input.value = '';
+      render(); toast(`"${h.concept}" 설명을 노트에 추가했어요.`);
+    } catch (e) {
+      toast(errText(e));
+      btn.disabled = false; btn.textContent = '쉽게 설명 받기';
+    }
+  }
+
+  /* ---------- 내보내기 ---------- */
+  function toMarkdown(n) {
+    const L = [`# ${n.title}`, `${n.course}${n.lecture ? ' · ' + n.lecture : ''} · ${fmtDate(n.createdAt)}`, '', `> ${n.oneLine}`, '', '## 요약'];
+    n.summary.forEach(s => L.push(`- ${s}`));
+    L.push('', '## 핵심 개념'); n.concepts.forEach(c => L.push(`- **${c.name}**${c.importance === 'high' ? ' (중요)' : ''}: ${c.definition}`));
+    L.push('', '## 중요 키워드'); L.push(n.keywords.map(k => `\`${k.term}\` ${k.meaning}`).join(' · '));
+    L.push('', '## 쉬운 말 설명'); n.hard.forEach(h => { L.push(`### ${h.concept}`, h.easy); if (h.example) L.push(`예) ${h.example}`); L.push(''); });
+    L.push('## 확인 문제'); n.quiz.forEach((q, i) => L.push(`${i + 1}. ${q.q}`, `   - 답: ${q.a}`));
+    return L.join('\n');
+  }
+
+  /* ---------- 그리기 ---------- */
+  function filtered() {
+    const q = query.trim().toLowerCase();
+    const list = notes.slice().sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    if (!q) return list;
+    return list.filter(n => [n.title, n.course, n.lecture, n.oneLine, ...(n.keywords || []).map(k => k.term), ...(n.concepts || []).map(c => c.name)].join(' ').toLowerCase().includes(q));
+  }
+
+  function renderList() {
+    const box = $('list'); box.replaceChildren();
+    const list = filtered();
+    if (!notes.length) { box.append(el('p', { class: 'empty-list', text: '아직 저장한 노트가 없어요. "새 강의 정리하기"로 첫 강의를 올려 보세요. 오른쪽은 예시 노트예요.' })); return; }
+    if (!list.length) { box.append(el('p', { class: 'empty-list', text: `"${query}"와 맞는 노트가 없어요.` })); return; }
+    const groups = new Map();
+    list.forEach(n => { const k = n.course || '미분류'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(n); });
+    for (const [course, items] of groups) {
+      box.append(el('div', { class: 'course' },
+        el('h3', { text: `${course} · ${items.length}` }),
+        el('ul', {}, items.map(n => el('li', {}, el('button', {
+          class: 'item', type: 'button', 'aria-current': String(n.id === activeNote()?.id && currentId !== 'new'),
+          onclick: () => { currentId = n.id; render(); window.scrollTo({ top: 0 }); }
+        }, el('b', { text: n.title }), el('small', { text: `${n.lecture ? n.lecture + ' · ' : ''}${fmtDate(n.createdAt)}` })))))
+      ));
+    }
+  }
+
+  function activeNote() {
+    if (currentId === 'new') return null;
+    const sorted = filtered();
+    return notes.find(n => n.id === currentId) || sorted[0] || (notes.length ? null : EXAMPLE);
+  }
+
+  function renderStatus() {
+    const s = $('status'); if (!s) return;
+    s.hidden = !statusMsg;
+    if (!statusMsg) return;
+    s.className = 'status' + (statusMsg.err ? ' err' : '');
+    s.replaceChildren(...(statusMsg.busy ? [el('i', { class: 'spinner', 'aria-hidden': 'true' })] : []), el('span', { text: statusMsg.text }));
+  }
+
+  function renderNew() {
+    const sheet = $('sheet');
+    const busy = !!analyzing;
+    const fileInput = el('input', { type: 'file', id: 'file', accept: '.pdf,.txt,.md,.markdown,.srt,.vtt,text/plain,application/pdf', hidden: true });
+    const ta = el('textarea', { id: 'srcText', placeholder: '강의 자료를 붙여 넣거나 위에서 파일을 올려 주세요.\n예) 교수님 슬라이드 내용, 녹음 받아쓰기, 필기한 내용', 'aria-label': '강의 내용' });
+    ta.value = draft.text;
+    const count = el('p', { class: 'count', text: '' });
+    const updCount = () => { const n = draft.text.length; count.textContent = n > MAX_CHARS ? `${n.toLocaleString()}자 · 앞부분 ${MAX_CHARS.toLocaleString()}자만 분석해요` : `${n.toLocaleString()}자`; };
+    updCount();
+    ta.addEventListener('input', () => { draft.text = ta.value; updCount(); });
+    const fileinfo = el('p', { class: 'fileinfo', text: draft.fileName ? `불러온 파일: ${draft.fileName}` : '' });
+    fileinfo.hidden = !draft.fileName;
+    async function takeFile(f) {
+      if (!f) return;
+      statusMsg = { text: `${f.name} 읽는 중…`, busy: true }; renderStatus();
+      try {
+        const t = await readFile(f);
+        draft.text = t; draft.fileName = f.name; ta.value = t; updCount();
+        if (!draft.lecture) { draft.lecture = f.name.replace(/\.[^.]+$/, '').slice(0, 40); $('lecture').value = draft.lecture; }
+        fileinfo.textContent = `불러온 파일: ${f.name}`; fileinfo.hidden = false;
+        statusMsg = null;
+      } catch (e) { statusMsg = { text: e.message || '파일을 읽지 못했어요.', err: true }; }
+      renderStatus();
+    }
+    fileInput.addEventListener('change', () => takeFile(fileInput.files[0]));
+    const drop = el('div', { class: 'drop', role: 'button', tabindex: '0', 'aria-label': '강의 파일 올리기',
+      onclick: () => fileInput.click(), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } } },
+      el('strong', { text: '강의 파일을 여기로 끌어 놓거나 눌러서 고르세요' }),
+      el('span', { text: 'PDF 슬라이드 · TXT · MD · 자막(SRT, VTT)' }));
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); takeFile(e.dataTransfer.files[0]); });
+
+    const course = el('input', { id: 'course', type: 'text', placeholder: '예) 운영체제', maxlength: '40', list: 'courseList' });
+    course.value = draft.course; course.addEventListener('input', () => draft.course = course.value);
+    const lecture = el('input', { id: 'lecture', type: 'text', placeholder: '예) 6주차 2차시', maxlength: '40' });
+    lecture.value = draft.lecture; lecture.addEventListener('input', () => draft.lecture = lecture.value);
+    const courses = [...new Set(notes.map(n => n.course).filter(Boolean))];
+    const dl = el('datalist', { id: 'courseList' }, courses.map(c => el('option', { value: c })));
+
+    const go = el('button', { class: 'btn primary', type: 'button', id: 'analyzeBtn', disabled: busy, onclick: analyze, text: '정리 노트 만들기' });
+    const stop = el('button', { class: 'btn', type: 'button', hidden: !busy, onclick: () => analyzing?.abort(), text: '멈추기' });
+
+    sheet.replaceChildren(
+      el('div', {}, el('p', { class: 'eyebrow', text: '새 강의' }), el('h1', { text: '강의 자료를 올리면 복습 노트로 정리해 드려요' })),
+      el('div', { class: 'form' },
+        el('div', { class: 'fields' },
+          el('div', { class: 'field' }, el('label', { for: 'course', text: '과목' }), course, dl),
+          el('div', { class: 'field' }, el('label', { for: 'lecture', text: '강의 (회차)' }), lecture)),
+        drop, fileInput, fileinfo, ta, count,
+        el('p', { class: 'status', id: 'status', hidden: true }),
+        el('div', { class: 'tools' }, go, stop,
+          sampleReady && !sample ? el('span', { class: 'sample-note', text: 'Claude에 연결되지 않은 화면이에요. claude.ai에서 열면 분석할 수 있어요.' }) : null)
+      ),
+      el('p', { class: 'sample-note', text: '분석은 내 Claude 계정 사용량을 써요. 처음 한 번은 Claude 사용 허용을 묻는 창이 떠요.' })
+    );
+    renderStatus();
+  }
+
+  function renderNote(n) {
+    const sheet = $('sheet');
+    const askInput = el('input', { id: 'askInput', type: 'text', placeholder: '이해 안 되는 개념을 적어 보세요. 예) 비선점', maxlength: '80', 'aria-label': '쉽게 설명 받을 개념' });
+    const askBtn = el('button', { class: 'btn primary', type: 'button', text: '쉽게 설명 받기' });
+    const doAsk = () => { const q = askInput.value.trim(); if (!q) { askInput.focus(); return; } askConcept(n, q, askBtn, askInput); };
+    askBtn.addEventListener('click', doAsk);
+    askInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) doAsk(); });
+
+    let armed = false;
+    const del = el('button', { class: 'btn danger', type: 'button', text: '노트 삭제' });
+    del.addEventListener('click', async () => {
+      if (!armed) { armed = true; del.classList.add('armed'); del.textContent = '한 번 더 누르면 삭제돼요'; setTimeout(() => { armed = false; del.classList.remove('armed'); del.textContent = '노트 삭제'; }, 4000); return; }
+      try { await store.remove(n.id); notes = notes.filter(x => x.id !== n.id); currentId = null; render(); toast('노트를 삭제했어요.'); }
+      catch (e) { toast('삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); }
+    });
+    const copyBtn = el('button', { class: 'btn', type: 'button', text: '마크다운 복사', onclick: async () => {
+      try { await navigator.clipboard.writeText(toMarkdown(n)); toast('복사했어요. 노션이나 메모 앱에 붙여 넣으세요.'); }
+      catch (e) { toast('이 화면에서는 복사가 막혀 있어요. "파일로 저장"을 써 주세요.'); }
+    } });
+    const saveBtn = el('button', { class: 'btn', type: 'button', text: '파일로 저장', hidden: !downloads, onclick: async () => {
+      try { await downloads.save({ filename: `${n.course}-${n.title}.md`.replace(/[\\/:*?"<>|]/g, ' '), data: toMarkdown(n) }); }
+      catch (e) { if (e?.code !== 'cancelled' && e?.code !== 'declined') toast('파일을 저장하지 못했어요.'); }
+    } });
+
+    sheet.replaceChildren(
+      n.example ? el('p', { class: 'sample-note', text: '예시 노트예요. 실제로 저장된 내 노트가 아니에요. 왼쪽 "새 강의 정리하기"로 내 강의를 올려 보세요.' }) : null,
+      el('div', {},
+        el('p', { class: 'eyebrow', text: `${n.course}${n.lecture ? ' · ' + n.lecture : ''}` }),
+        el('h1', { text: n.title }),
+        el('div', { class: 'meta' }, el('span', { class: 'mono', text: fmtDate(n.createdAt) }), n.fileName ? el('span', { text: `원본: ${n.fileName}` }) : null,
+          el('span', { text: `개념 ${n.concepts.length} · 키워드 ${n.keywords.length}` }))),
+      n.oneLine ? el('p', { class: 'oneline', text: n.oneLine }) : null,
+      el('section', { class: 'sec' }, el('h2', { text: '요약 노트' }), el('ol', { class: 'summary' }, n.summary.map(s => el('li', { text: s })))),
+      el('section', { class: 'sec' }, el('h2', {}, '핵심 개념', el('small', { text: '시험 전 다시 볼 것' })),
+        el('div', { class: 'concepts' }, n.concepts.map(c => el('div', { class: 'concept' },
+          el('b', {}, c.name, c.importance === 'high' ? el('span', { class: 'star', text: '중요' }) : null),
+          el('p', { text: c.definition }))))),
+      el('section', { class: 'sec' }, el('h2', { text: '중요 키워드' }),
+        el('div', { class: 'kw' }, n.keywords.map(k => el('span', { class: 'chip' }, k.term, k.meaning ? el('small', { text: k.meaning }) : null)))),
+      el('section', { class: 'sec' }, el('h2', {}, '쉬운 말로 다시 보기', el('small', { text: '어려운 개념 풀이' })),
+        el('div', { class: 'easy' }, n.hard.map(h => el('div', { class: 'easycard' },
+          el('div', { class: 'q' }, h.concept, el('span', { text: '쉽게 말하면' })),
+          el('p', { text: h.easy }),
+          h.example ? el('p', { class: 'ex', text: h.example }) : null))),
+        el('div', { class: 'ask' }, askInput, askBtn)),
+      n.quiz.length ? el('section', { class: 'sec' }, el('h2', {}, '확인 문제', el('small', { text: '눌러서 답 보기' })),
+        el('div', { class: 'quiz' }, n.quiz.map((q, i) => el('details', {}, el('summary', { text: `${i + 1}. ${q.q}` }), el('p', { text: q.a }))))) : null,
+      n.example ? null : el('div', { class: 'tools' }, copyBtn, saveBtn, del)
+    );
+  }
+
+  function render() {
+    renderList();
+    if (currentId === 'new') { if (!$('srcText') || !analyzing) renderNew(); else renderStatus(); return; }
+    const n = activeNote();
+    if (n) renderNote(n); else { currentId = 'new'; renderNew(); }
+  }
+
+  $('newBtn').addEventListener('click', () => { currentId = 'new'; statusMsg = analyzing ? statusMsg : null; renderNew(); renderList(); window.scrollTo({ top: 0 }); });
+  $('search').addEventListener('input', (e) => { query = e.target.value; renderList(); });
+
+  /* ---------- 시작 ---------- */
+  store = { kind: 'pending', async save() { throw { code: 'unavailable' }; }, async remove() {} };
+  render();
+  initStore();
+  (async () => {
+    try { sample = await window.claude?.use?.('sample'); } catch (e) { sample = null; }
+    try { downloads = await window.claude?.use?.('downloads'); } catch (e) { downloads = null; }
+    sampleReady = true;
+    if (currentId === 'new' && !analyzing) renderNew(); else if (currentId !== 'new') render();
+  })();
+})();
+</script>
